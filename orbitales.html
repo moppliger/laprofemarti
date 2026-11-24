@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualizador 3D de Orbitales Atómicos (1s a 4s)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js y OrbitControls desde CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060913;
+      color: #f8fafc;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Scrollbar sutil para el panel lateral */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+    /* Etiquetas de ejes 3D proyectadas en pantalla */
+    .axis-label {
+      position: absolute;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      z-index: 5;
+      transition: opacity 0.2s ease;
+    }
+    /* Tooltip flotante de hover sobre orbitales */
+    #hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 30;
+      opacity: 0;
+      transform: translate(14px, 14px);
+      transition: opacity 0.12s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Contenedor del lienzo WebGL -->
+  <div id="canvas-container"></div>
+
+  <!-- Etiquetas flotantes de los ejes X, Y, Z -->
+  <div id="label-x" class="axis-label text-rose-400">+X</div>
+  <div id="label-y" class="axis-label text-emerald-400">+Y</div>
+  <div id="label-z" class="axis-label text-sky-400">+Z</div>
+
+  <!-- Tooltip dinámico al pasar el cursor por un orbital -->
+  <div id="hover-tooltip" class="rounded-xl bg-slate-900/90 backdrop-blur-md border border-white/15 px-3.5 py-2.5 shadow-2xl">
+    <div class="flex items-center gap-2">
+      <span id="tooltip-dot" class="w-2.5 h-2.5 rounded-full inline-block"></span>
+      <span id="tooltip-title" class="text-sm font-semibold text-white">Orbital 1s</span>
+    </div>
+    <p id="tooltip-subtitle" class="text-xs text-slate-300 mt-0.5">Nivel energético n = 1 · Simetría esférica</p>
+  </div>
+
+  <!-- Encabezado superior izquierdo compacto -->
+  <div class="fixed top-4 left-4 z-20 max-w-xs sm:max-w-sm pointer-events-none">
+    <div class="pointer-events-auto rounded-2xl bg-slate-900/75 backdrop-blur-md border border-white/10 p-3.5 shadow-xl">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold text-sm">
+          ⚛️
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white leading-tight">Orbitales Atómicos 3D</h1>
+          <p class="text-[11px] text-slate-400">Niveles n = 1 hasta n = 4 (1s → 4s)</p>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-300/90 mt-2 leading-relaxed hidden sm:block">
+        Arrastra para rotar, usa la rueda para acercar y pasa el cursor sobre cualquier nube electrónica para identificar su orbital.
+      </p>
+    </div>
+  </div>
+
+  <!-- Botón para abrir/cerrar panel en pantallas pequeñas o colapsarlo -->
+  <button id="toggle-panel-btn"
+    class="fixed top-4 right-4 z-30 rounded-xl bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-xs font-semibold text-white shadow-lg flex items-center gap-2 transition cursor-pointer">
+    <span id="toggle-panel-icon">☰</span>
+    <span id="toggle-panel-text">Controles</span>
+  </button>
+
+  <!-- Panel lateral derecho de control -->
+  <aside id="control-panel"
+    class="fixed top-16 right-4 bottom-4 z-20 w-[calc(100vw-2rem)] sm:w-80 md:w-96 rounded-2xl bg-slate-900/85 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col overflow-hidden transition-all duration-300">
+
+    <!-- Controles globales: Opacidad, Ejes y Presets -->
+    <div class="p-4 border-b border-white/10 space-y-3 shrink-0">
+      <!-- Deslizador de transparencia -->
+      <div>
+        <div class="flex justify-between items-center text-xs mb-1">
+          <span class="text-slate-300 font-medium">Opacidad de orbitales</span>
+          <span id="opacity-value" class="text-indigo-300 font-semibold">34%</span>
+        </div>
+        <input id="opacity-slider" type="range" min="8" max="85" value="34"
+          class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-400" />
+      </div>
+
+      <!-- Fila de toggles rápidos: Ejes y Auto-rotación -->
+      <div class="flex items-center justify-between gap-2 pt-0.5">
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <input id="toggle-axes" type="checkbox" checked class="rounded accent-indigo-500 w-3.5 h-3.5 cursor-pointer" />
+          <span>Ejes X, Y, Z</span>
+        </label>
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <input id="toggle-autorotate" type="checkbox" class="rounded accent-indigo-500 w-3.5 h-3.5 cursor-pointer" />
+          <span>Rotación suave</span>
+        </label>
+        <button id="reset-camera-btn"
+          class="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition cursor-pointer">
+          Centrar
+        </button>
+      </div>
+
+      <!-- Botones de vistas predefinidas -->
+      <div class="flex flex-wrap gap-1.5 pt-1">
+        <button data-preset="requested"
+          class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-400/30 text-indigo-200 font-medium transition cursor-pointer">
+          Todos (1s–4s)
+        </button>
+        <button data-preset="s-only"
+          class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 transition cursor-pointer">
+          Solo s (1s–4s)
+        </button>
+        <button data-preset="p-only"
+          class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 transition cursor-pointer">
+          Solo p (2p y 3p)
+        </button>
+        <button data-preset="none"
+          class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/25 text-rose-200 transition cursor-pointer">
+          Apagar todos
+        </button>
+      </div>
+    </div>
+
+    <!-- Lista desplazable agrupada por Nivel de Energía -->
+    <div id="orbitals-list" class="p-4 space-y-4 overflow-y-auto custom-scroll flex-1">
+      <!-- Se genera dinámicamente desde JS -->
+    </div>
+  </aside>
+
+  <script>
+    /**
+     * ============================================================================
+     * CONFIGURACIÓN CIENTÍFICA Y PALETA POR NIVEL ENERGÉTICO
+     * ============================================================================
+     * Cada nivel principal n tiene un color único para distinguir claramente
+     * cómo los orbitales p se extienden más allá del orbital s de su mismo nivel.
+     */
+    const ENERGY_LEVELS = [
+      {
+        n: 1,
+        title: "Nivel n = 1",
+        colorHex: "#38bdf8", // Cian luminoso
+        colorInt: 0x38bdf8,
+        orbitals: [
+          {
+            id: "1s",
+            label: "Orbital 1s",
+            shortLabel: "1s",
+            subshell: "s",
+            description: "Nivel n = 1 · Esfera interna de menor energía y mayor cercanía al núcleo",
+            defaultVisible: true
+          }
+        ]
+      },
+      {
+        n: 2,
+        title: "Nivel n = 2",
+        colorHex: "#34d399", // Verde esmeralda
+        colorInt: 0x34d399,
+        orbitals: [
+          {
+            id: "2s",
+            label: "Orbital 2s",
+            shortLabel: "2s",
+            subshell: "s",
+            description: "Nivel n = 2 · Capa esférica intermedia",
+            defaultVisible: true
+          },
+          {
+            id: "2px",
+            label: "Orbital 2px",
+            shortLabel: "2px",
+            subshell: "p",
+            description: "Nivel n = 2 · Mayor energía que 2s; lóbulos redondeados extendidos en eje X",
+            defaultVisible: true
+          },
+          {
+            id: "2py",
+            label: "Orbital 2py",
+            shortLabel: "2py",
+            subshell: "p",
+            description: "Nivel n = 2 · Mayor energía que 2s; lóbulos redondeados extendidos en eje Y",
+            defaultVisible: true
+          },
+          {
+            id: "2pz",
+            label: "Orbital 2pz",
+            shortLabel: "2pz",
+            subshell: "p",
+            description: "Nivel n = 2 · Mayor energía que 2s; lóbulos redondeados extendidos en eje Z",
+            defaultVisible: true
+          }
+        ]
+      },
+      {
+        n: 3,
+        title: "Nivel n = 3",
+        colorHex: "#fbbf24", // Ámbar / dorado cálido
+        colorInt: 0xfbbf24,
+        orbitals: [
+          {
+            id: "3s",
+            label: "Orbital 3s",
+            shortLabel: "3s",
+            subshell: "s",
+            description: "Nivel n = 3 · Capa esférica externa (envuelve al nivel n = 2)",
+            defaultVisible: true
+          },
+          {
+            id: "3px",
+            label: "Orbital 3px",
+            shortLabel: "3px",
+            subshell: "p",
+            description: "Nivel n = 3 · Mayor energía que 3s; sobresale radialmente en el eje X",
+            defaultVisible: true
+          },
+          {
+            id: "3py",
+            label: "Orbital 3py",
+            shortLabel: "3py",
+            subshell: "p",
+            description: "Nivel n = 3 · Mayor energía que 3s; sobresale radialmente en el eje Y",
+            defaultVisible: true
+          },
+          {
+            id: "3pz",
+            label: "Orbital 3pz",
+            shortLabel: "3pz",
+            subshell: "p",
+            description: "Nivel n = 3 · Mayor energía que 3s; sobresale radialmente en el eje Z",
+            defaultVisible: true
+          }
+        ]
+      },
+      {
+        n: 4,
+        title: "Nivel n = 4",
+        colorHex: "#c084fc", // Violeta / magenta luminoso
+        colorInt: 0xc084fc,
+        orbitals: [
+          {
+            id: "4s",
+            label: "Orbital 4s",
+            shortLabel: "4s",
+            subshell: "s",
+            description: "Nivel n = 4 · Gran esfera exterior que envuelve todo el conjunto",
+            defaultVisible: true
+          }
+        ]
+      }
+    ];
+
+    // Variables globales de Three.js
+    let scene, camera, renderer, controls;
+    let nucleusMesh, nucleusGlow;
+    let axesGroup;
+    let raycaster, mouse;
+    let hoveredOrbitalId = null;
+    let globalOpacity = 0.34;
+
+    // Diccionario de grupos 3D por ID de orbital y lista plana de mallas interactivas
+    const orbitalGroups = {};
+    const orbitalMetadata = {};
+    const interactiveMeshes = [];
+
+    // Posiciones 3D para proyectar etiquetas de ejes
+    const axisEndpoints = {
+      x: new THREE.Vector3(6.8, 0, 0),
+      y: new THREE.Vector3(0, 6.8, 0),
+      z: new THREE.Vector3(0, 0, 6.8)
+    };
+
+    /**
+     * Crea un material translúcido con brillo sutil que permite ver múltiples
+     * capas superpuestas sin que las exteriores bloqueen las interiores.
+     */
+    function createOrbitalMaterial(colorInt) {
+      return new THREE.MeshPhysicalMaterial({
+        color: colorInt,
+        emissive: colorInt,
+        emissiveIntensity: 0.16,
+        roughness: 0.25,
+        metalness: 0.05,
+        transparent: true,
+        opacity: globalOpacity,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+    }
+
+    /**
+     * Genera la geometría lobulada realista y redondeada de un orbital p
+     * basada en el perfil polar r(theta) = L * cos^2(theta) de los armónicos esféricos:
+     * - Parte de un cuello estrecho en el plano nodal (y = 0) junto al núcleo.
+     * - Se ensancha suavemente formando un cuerpo bulboso.
+     * - Culmina en un casquete hemisférico completamente redondeado (sin punta) en y = length.
+     */
+    function createRoundedPLobeGeometry(length, maxWidth) {
+      const points = [];
+      const segments = 44;
+
+      for (let i = 0; i <= segments; i++) {
+        // Ángulo polar theta desde pi/2 (plano nodal en el núcleo) hasta 0 (eje del lóbulo)
+        const u = i / segments;
+        const theta = (1 - u) * (Math.PI / 2);
+
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+
+        // Perfil radial cuántico suave: r(theta) = length * cos^1.6(theta)
+        // Al proyectar y = r*cos(theta) y x = r*sin(theta), la tangente en theta = 0
+        // es horizontal (dy/dx = 0), garantizando una cúpula 100% redondeada y sin punta.
+        const rPolar = length * Math.pow(cosT, 1.55);
+        const y = rPolar * cosT;
+        const radius = Math.max(0.0001, rPolar * sinT * (maxWidth / (length * 0.42)));
+
+        points.push(new THREE.Vector2(radius, y));
+      }
+
+      const geom = new THREE.LatheGeometry(points, 40);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    /**
+     * Construye un par de lóbulos opuestos simétricos (orbital tipo p) a lo largo de un eje dado,
+     * con un nodo claro en el centro junto al núcleo.
+     */
+    function buildPOrbital(axis, length, width, material, orbitalId, renderOrder) {
+      const group = new THREE.Group();
+      const lobeGeom = createRoundedPLobeGeometry(length, width);
+
+      const lobePos = new THREE.Mesh(lobeGeom, material);
+      const lobeNeg = new THREE.Mesh(lobeGeom, material);
+      lobeNeg.rotation.z = Math.PI;
+
+      const pair = new THREE.Group();
+      pair.add(lobePos, lobeNeg);
+
+      if (axis === "x") {
+        pair.rotation.z = -Math.PI / 2;
+      } else if (axis === "z") {
+        pair.rotation.x = Math.PI / 2;
+      }
+      // Si axis === "y", ya está alineado con el eje Y
+
+      pair.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.orbitalId = orbitalId;
+          child.renderOrder = renderOrder;
+          interactiveMeshes.push(child);
+        }
+      });
+
+      group.add(pair);
+      return group;
+    }
+
+    /**
+     * Construye una capa esférica para orbitales tipo s (1s, 2s, 3s, 4s).
+     */
+    function buildSOrbital(radius, material, orbitalId, renderOrder) {
+      const group = new THREE.Group();
+      const geom = new THREE.SphereGeometry(radius, 48, 48);
+      const mesh = new THREE.Mesh(geom, material);
+      mesh.userData.orbitalId = orbitalId;
+      mesh.renderOrder = renderOrder;
+      interactiveMeshes.push(mesh);
+      group.add(mesh);
+      return group;
+    }
+
+    /**
+     * Inicializa toda la escena 3D, iluminación, núcleo, ejes y orbitales.
+     */
+    function initScene() {
+      const container = document.getElementById("canvas-container");
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x060913, 0.022);
+
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+      camera.position.set(11.5, 8.5, 13.5);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.sortObjects = true;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 3.5;
+      controls.maxDistance = 35;
+
+      // Iluminación ambiental y direccional múltiple para resaltar volumen translúcido
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambientLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+      keyLight.position.set(12, 18, 14);
+      scene.add(keyLight);
+
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+      fillLight.position.set(-14, -10, -12);
+      scene.add(fillLight);
+
+      const rimLight = new THREE.PointLight(0xfde68a, 0.6, 40);
+      rimLight.position.set(0, 10, -10);
+      scene.add(rimLight);
+
+      // Fondo sutil de partículas estelares lejanas
+      createStarfield();
+
+      // 1. NÚCLEO ATÓMICO (esfera simple central con halo sutil)
+      createNucleus();
+
+      // 2. EJES CARTESIANOS X, Y, Z
+      createAxes();
+
+      // 3. CREACIÓN DE TODOS LOS ORBITALES (1s a 4s)
+      buildAllOrbitals();
+
+      // Raycaster para detectar hover con el cursor
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2(-999, -999);
+
+      // Eventos
+      window.addEventListener("resize", onWindowResize);
+      window.addEventListener("mousemove", onMouseMove);
+      window.addEventListener("touchstart", onTouchInteract, { passive: true });
+    }
+
+    function createStarfield() {
+      const starsGeom = new THREE.BufferGeometry();
+      const count = 450;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count * 3; i += 3) {
+        const r = 28 + Math.random() * 45;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[i] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i + 1] = r * Math.sin(phi) * Math.sin(theta);
+        positions[i + 2] = r * Math.cos(phi);
+      }
+      starsGeom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const starsMat = new THREE.PointsMaterial({
+        color: 0x94a3b8,
+        size: 0.14,
+        transparent: true,
+        opacity: 0.5
+      });
+      scene.add(new THREE.Points(starsGeom, starsMat));
+    }
+
+    function createNucleus() {
+      const nucleusGroup = new THREE.Group();
+
+      // Esfera sólida central simple
+      const geom = new THREE.SphereGeometry(0.38, 32, 32);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xf43f5e,
+        emissiveIntensity: 0.85,
+        roughness: 0.2,
+        metalness: 0.1
+      });
+      nucleusMesh = new THREE.Mesh(geom, mat);
+      nucleusMesh.userData.orbitalId = "nucleus";
+      nucleusMesh.renderOrder = 1;
+      interactiveMeshes.push(nucleusMesh);
+
+      // Halo atmosférico sutil alrededor del núcleo
+      const glowGeom = new THREE.SphereGeometry(0.58, 24, 24);
+      const glowMat = new THREE.MeshBasicMaterial({
+        color: 0xfb7185,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false
+      });
+      nucleusGlow = new THREE.Mesh(glowGeom, glowMat);
+      nucleusGlow.renderOrder = 2;
+
+      nucleusGroup.add(nucleusMesh, nucleusGlow);
+      scene.add(nucleusGroup);
+
+      orbitalMetadata["nucleus"] = {
+        id: "nucleus",
+        label: "Núcleo Atómico",
+        description: "Centro positivo del átomo (representación simplificada)",
+        colorHex: "#fb7185",
+        material: mat,
+        isNucleus: true
+      };
+    }
+
+    function createAxes() {
+      axesGroup = new THREE.Group();
+      const axisLen = 6.4;
+
+      const makeAxisLine = (start, end, color) => {
+        const geom = new THREE.BufferGeometry().setFromPoints([start, end]);
+        const mat = new THREE.LineBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.42
+        });
+        return new THREE.Line(geom, mat);
+      };
+
+      // Eje X (rojo/rosa)
+      axesGroup.add(makeAxisLine(new THREE.Vector3(-axisLen, 0, 0), new THREE.Vector3(axisLen, 0, 0), 0xfb7185));
+      // Eje Y (verde esmeralda)
+      axesGroup.add(makeAxisLine(new THREE.Vector3(0, -axisLen, 0), new THREE.Vector3(0, axisLen, 0), 0x34d399));
+      // Eje Z (azul cian)
+      axesGroup.add(makeAxisLine(new THREE.Vector3(0, 0, -axisLen), new THREE.Vector3(0, 0, axisLen), 0x38bdf8));
+
+      scene.add(axesGroup);
+    }
+
+    function buildAllOrbitals() {
+      // Proporciones radiales según energía:
+      // 1s (1.15) < 2s (2.25) < 2p (3.05, sobresale de 2s) < 3s (3.75) < 3p (4.75, sobresale de 3s) < 4s (5.35)
+      const specs = {
+        // Nivel n = 1 (Cian)
+        "1s": { n: 1, order: 10, build: (mat) => buildSOrbital(1.15, mat, "1s", 10) },
+
+        // Nivel n = 2 (Esmeralda): 2p se extiende más allá del límite esférico de 2s
+        "2s": { n: 2, order: 20, build: (mat) => buildSOrbital(2.25, mat, "2s", 20) },
+        "2px": { n: 2, order: 22, build: (mat) => buildPOrbital("x", 3.05, 1.18, mat, "2px", 22) },
+        "2py": { n: 2, order: 23, build: (mat) => buildPOrbital("y", 3.05, 1.18, mat, "2py", 23) },
+        "2pz": { n: 2, order: 24, build: (mat) => buildPOrbital("z", 3.05, 1.18, mat, "2pz", 24) },
+
+        // Nivel n = 3 (Ámbar): 3s envuelve a n = 2, y 3p se extiende más allá de 3s
+        "3s": { n: 3, order: 30, build: (mat) => buildSOrbital(3.75, mat, "3s", 30) },
+        "3px": { n: 3, order: 32, build: (mat) => buildPOrbital("x", 4.75, 1.68, mat, "3px", 32) },
+        "3py": { n: 3, order: 33, build: (mat) => buildPOrbital("y", 4.75, 1.68, mat, "3py", 33) },
+        "3pz": { n: 3, order: 34, build: (mat) => buildPOrbital("z", 4.75, 1.68, mat, "3pz", 34) },
+
+        // Nivel n = 4 (Violeta): 4s envuelve el conjunto
+        "4s": { n: 4, order: 50, build: (mat) => buildSOrbital(5.35, mat, "4s", 50) }
+      };
+
+      ENERGY_LEVELS.forEach((level) => {
+        level.orbitals.forEach((orb) => {
+          const spec = specs[orb.id];
+          if (!spec) return;
+
+          const material = createOrbitalMaterial(level.colorInt);
+          const group = spec.build(material);
+          group.visible = orb.defaultVisible;
+          scene.add(group);
+
+          orbitalGroups[orb.id] = group;
+          orbitalMetadata[orb.id] = {
+            ...orb,
+            n: level.n,
+            colorHex: level.colorHex,
+            colorInt: level.colorInt,
+            material
+          };
+        });
+      });
+    }
+
+    /**
+     * ============================================================================
+     * INTERFAZ DE USUARIO Y CONTROLES INTERACTIVOS
+     * ============================================================================
+     */
+    function buildControlUI() {
+      const listContainer = document.getElementById("orbitals-list");
+      listContainer.innerHTML = "";
+
+      ENERGY_LEVELS.forEach((level) => {
+        const card = document.createElement("div");
+        card.className = "rounded-xl bg-white/[0.03] border border-white/10 p-3 space-y-2.5";
+
+        // Cabecera del nivel energético con interruptor maestro
+        const header = document.createElement("div");
+        header.className = "flex items-center justify-between";
+        header.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full shadow-sm" style="background-color: ${level.colorHex}; box-shadow: 0 0 10px ${level.colorHex}80;"></span>
+            <span class="text-xs font-bold tracking-wide text-white">${level.title}</span>
+          </div>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+            <span>Todo el nivel</span>
+            <input type="checkbox" data-level-toggle="${level.n}" checked
+              class="level-master-checkbox rounded w-3.5 h-3.5 cursor-pointer" style="accent-color: ${level.colorHex};" />
+          </label>
+        `;
+        card.appendChild(header);
+
+        // Botones/píldoras individuales para cada orbital del nivel
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-2 sm:grid-cols-3 gap-1.5";
+
+        level.orbitals.forEach((orb) => {
+          const labelEl = document.createElement("label");
+          labelEl.className =
+            "orbital-chip flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-white/10 text-xs cursor-pointer select-none transition";
+          labelEl.dataset.orbitalId = orb.id;
+
+          labelEl.innerHTML = `
+            <span class="font-medium text-slate-100">${orb.shortLabel}</span>
+            <input type="checkbox" data-orbital-checkbox="${orb.id}" ${orb.defaultVisible ? "checked" : ""}
+              class="orbital-checkbox rounded w-3.5 h-3.5 cursor-pointer" style="accent-color: ${level.colorHex};" />
+          `;
+
+          // Resaltar el orbital 3D al pasar el cursor por su botón en el panel
+          labelEl.addEventListener("mouseenter", () => {
+            if (orbitalGroups[orb.id]?.visible) {
+              setHoveredOrbital(orb.id, null);
+            }
+          });
+          labelEl.addEventListener("mouseleave", () => {
+            if (hoveredOrbitalId === orb.id) {
+              setHoveredOrbital(null, null);
+            }
+          });
+
+          grid.appendChild(labelEl);
+        });
+
+        card.appendChild(grid);
+        listContainer.appendChild(card);
+      });
+
+      // Listeners para checkboxes individuales
+      document.querySelectorAll(".orbital-checkbox").forEach((cb) => {
+        cb.addEventListener("change", (e) => {
+          const id = e.target.dataset.orbitalCheckbox;
+          setOrbitalVisibility(id, e.target.checked);
+          syncLevelMasterCheckboxes();
+        });
+      });
+
+      // Listeners para interruptores maestros por nivel
+      document.querySelectorAll(".level-master-checkbox").forEach((masterCb) => {
+        masterCb.addEventListener("change", (e) => {
+          const levelN = Number(e.target.dataset.levelToggle);
+          const levelObj = ENERGY_LEVELS.find((l) => l.n === levelN);
+          if (!levelObj) return;
+          levelObj.orbitals.forEach((orb) => {
+            setOrbitalVisibility(orb.id, e.target.checked);
+          });
+          syncIndividualCheckboxes();
+        });
+      });
+
+      // Botones de vistas predefinidas
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const preset = btn.dataset.preset;
+          applyPreset(preset);
+        });
+      });
+
+      // Deslizador de opacidad global
+      const opacitySlider = document.getElementById("opacity-slider");
+      const opacityValue = document.getElementById("opacity-value");
+      opacitySlider.addEventListener("input", (e) => {
+        const val = Number(e.target.value);
+        globalOpacity = val / 100;
+        opacityValue.textContent = `${val}%`;
+        updateAllOpacities();
+      });
+
+      // Toggle de ejes cartesianos
+      document.getElementById("toggle-axes").addEventListener("change", (e) => {
+        const show = e.target.checked;
+        axesGroup.visible = show;
+        ["label-x", "label-y", "label-z"].forEach((id) => {
+          document.getElementById(id).style.opacity = show ? "1" : "0";
+        });
+      });
+
+      // Toggle de rotación automática
+      document.getElementById("toggle-autorotate").addEventListener("change", (e) => {
+        controls.autoRotate = e.target.checked;
+        controls.autoRotateSpeed = 1.2;
+      });
+
+      // Botón centrar cámara
+      document.getElementById("reset-camera-btn").addEventListener("click", () => {
+        camera.position.set(11.5, 8.5, 13.5);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      });
+
+      // Colapsar/mostrar panel lateral
+      const panel = document.getElementById("control-panel");
+      const toggleBtn = document.getElementById("toggle-panel-btn");
+      let panelOpen = true;
+      toggleBtn.addEventListener("click", () => {
+        panelOpen = !panelOpen;
+        if (panelOpen) {
+          panel.classList.remove("translate-x-[120%]", "opacity-0", "pointer-events-none");
+        } else {
+          panel.classList.add("translate-x-[120%]", "opacity-0", "pointer-events-none");
+        }
+      });
+    }
+
+    function setOrbitalVisibility(id, visible) {
+      if (orbitalGroups[id]) {
+        orbitalGroups[id].visible = visible;
+      }
+      if (!visible && hoveredOrbitalId === id) {
+        setHoveredOrbital(null, null);
+      }
+    }
+
+    function syncIndividualCheckboxes() {
+      document.querySelectorAll(".orbital-checkbox").forEach((cb) => {
+        const id = cb.dataset.orbitalCheckbox;
+        cb.checked = Boolean(orbitalGroups[id]?.visible);
+      });
+    }
+
+    function syncLevelMasterCheckboxes() {
+      ENERGY_LEVELS.forEach((level) => {
+        const master = document.querySelector(`[data-level-toggle="${level.n}"]`);
+        if (!master) return;
+        const anyVisible = level.orbitals.some((o) => orbitalGroups[o.id]?.visible);
+        const allVisible = level.orbitals.every((o) => orbitalGroups[o.id]?.visible);
+        master.checked = allVisible;
+        master.indeterminate = anyVisible && !allVisible;
+      });
+    }
+
+    function applyPreset(preset) {
+      ENERGY_LEVELS.forEach((level) => {
+        level.orbitals.forEach((orb) => {
+          let show = false;
+          if (preset === "requested") show = true;
+          else if (preset === "s-only") show = orb.subshell === "s";
+          else if (preset === "p-only") show = orb.subshell === "p";
+          else if (preset === "none") show = false;
+          setOrbitalVisibility(orb.id, show);
+        });
+      });
+      syncIndividualCheckboxes();
+      syncLevelMasterCheckboxes();
+    }
+
+    function updateAllOpacities() {
+      Object.values(orbitalMetadata).forEach((meta) => {
+        if (meta.isNucleus) return;
+        const isHovered = meta.id === hoveredOrbitalId;
+        meta.material.opacity = isHovered ? Math.min(0.92, globalOpacity + 0.32) : globalOpacity;
+        meta.material.emissiveIntensity = isHovered ? 0.52 : 0.16;
+      });
+    }
+
+    /**
+     * ============================================================================
+     * DETECCIÓN DE CURSOR (RAYCASTING) Y TOOLTIP FLOTANTE
+     * ============================================================================
+     */
+    function onMouseMove(event) {
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      performRaycast(event.clientX, event.clientY);
+    }
+
+    function onTouchInteract(event) {
+      if (!event.touches || event.touches.length === 0) return;
+      const touch = event.touches[0];
+      mouse.x = (touch.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(touch.clientY / window.innerHeight) * 2 + 1;
+      performRaycast(touch.clientX, touch.clientY);
+    }
+
+    function performRaycast(clientX, clientY) {
+      if (!raycaster || !camera) return;
+      raycaster.setFromCamera(mouse, camera);
+
+      // Filtrar solo mallas cuyos padres estén actualmente visibles
+      const visibleMeshes = interactiveMeshes.filter((mesh) => {
+        let obj = mesh;
+        while (obj) {
+          if (obj.visible === false) return false;
+          obj = obj.parent;
+        }
+        return true;
+      });
+
+      const intersects = raycaster.intersectObjects(visibleMeshes, false);
+
+      if (intersects.length > 0) {
+        // Priorizar lóbulos p o capas internas si el rayo atraviesa primero una esfera s envolvente
+        let chosenHit = intersects[0];
+        if (intersects.length > 1) {
+          const nonOuterSphere = intersects.find(
+            (hit) => !["4s", "3s", "2s"].includes(hit.object.userData.orbitalId)
+          );
+          if (nonOuterSphere) {
+            chosenHit = nonOuterSphere;
+          }
+        }
+        const hitId = chosenHit.object.userData.orbitalId;
+        setHoveredOrbital(hitId, { x: clientX, y: clientY });
+        document.body.style.cursor = "pointer";
+      } else {
+        setHoveredOrbital(null, null);
+        document.body.style.cursor = "default";
+      }
+    }
+
+    function setHoveredOrbital(id, screenPos) {
+      hoveredOrbitalId = id;
+      updateAllOpacities();
+
+      const tooltip = document.getElementById("hover-tooltip");
+      if (!id || !orbitalMetadata[id] || !screenPos) {
+        tooltip.style.opacity = "0";
+        return;
+      }
+
+      const meta = orbitalMetadata[id];
+      document.getElementById("tooltip-dot").style.backgroundColor = meta.colorHex;
+      document.getElementById("tooltip-title").textContent = meta.label;
+      document.getElementById("tooltip-subtitle").textContent = meta.description;
+
+      // Posicionar sin salirse de los bordes de la pantalla
+      const pad = 16;
+      const maxX = window.innerWidth - 260;
+      const maxY = window.innerHeight - 80;
+      const posX = Math.min(screenPos.x, maxX);
+      const posY = Math.min(screenPos.y, maxY);
+
+      tooltip.style.left = `${Math.max(pad, posX)}px`;
+      tooltip.style.top = `${Math.max(pad, posY)}px`;
+      tooltip.style.opacity = "1";
+    }
+
+    /**
+     * Proyecta las puntas de los ejes X, Y, Z de 3D a coordenadas 2D de pantalla.
+     */
+    function updateAxisLabels() {
+      if (!axesGroup.visible) return;
+      const map = [
+        { key: "x", el: document.getElementById("label-x") },
+        { key: "y", el: document.getElementById("label-y") },
+        { key: "z", el: document.getElementById("label-z") }
+      ];
+
+      map.forEach(({ key, el }) => {
+        const pos = axisEndpoints[key].clone().project(camera);
+        if (pos.z > 1) {
+          el.style.opacity = "0";
+          return;
+        }
+        const x = (pos.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-pos.y * 0.5 + 0.5) * window.innerHeight;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.opacity = "1";
+      });
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    /**
+     * Bucle principal de animación.
+     */
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Pulsación orgánica muy sutil del halo del núcleo
+      if (nucleusGlow) {
+        const pulse = 1 + Math.sin(performance.now() * 0.003) * 0.08;
+        nucleusGlow.scale.set(pulse, pulse, pulse);
+      }
+
+      controls.update();
+      updateAxisLabels();
+      renderer.render(scene, camera);
+    }
+
+    // Iniciar al cargar la ventana
+    window.onload = function () {
+      initScene();
+      buildControlUI();
+      animate();
+    };
+  </script>
+</body>
+</html>
