@@ -130,6 +130,8 @@
   }
   .submenu-grupo + a, .submenu-grupo + a + a{border-top:none}
 
+.submenu.una-col{grid-template-columns:1fr}
+  .submenu.una-col a{border-right:none!important;border-top:none!important}
   /* Botón secundario (profes) */
   .boton.secundario{background:#fff;color:var(--azul-osc);border:2px solid var(--azul)}
   .boton.secundario:hover{background:var(--azul-claro)}
@@ -217,18 +219,21 @@
       </div>
     </details>
 
-    <!-- PARA PROFESORES (oculto por ahora: borra estas marcas de comentario para mostrarlo)
     <p class="etiqueta">Para profesores</p>
 
-     ✏️ Reemplaza href="#" por el enlace de Notion de recursos docentes 
-    <a class="boton secundario" href="#" target="_blank" rel="noopener">
-      <div>
-        <span class="boton-titulo">Recursos para profes</span>
-        <span class="boton-desc" style="color:var(--gris)">Guías, presentaciones y material listo para usar en el aula</span>
+    <details class="menu">
+      <summary>
+        <div>
+          <span class="boton-titulo">Recursos para planificar</span>
+          <span class="boton-desc">Herramientas para diseñar y organizar tus clases de ciencias</span>
+        </div>
+        <svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="submenu una-col">
+        <!-- ✏️ Reemplaza href="#" por el enlace de Notion -->
+        <a href="#" target="_blank" rel="noopener">Triangulación de habilidades científicas <span>→</span></a>
       </div>
-      <svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>
-    </a>
-    -->
+    </details>
   </main>
 </div>
 
