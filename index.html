@@ -132,6 +132,38 @@
 
 .submenu.una-col{grid-template-columns:1fr}
   .submenu.una-col a{border-right:none!important;border-top:none!important}
+  /* Cursos con unidades */
+  .submenu-cursos{border:1px solid var(--linea);border-top:none}
+  .submenu-cursos .submenu-grupo{border-top:1px solid var(--linea)}
+  .submenu-cursos .submenu-grupo:first-child{border-top:none}
+  details.curso > summary{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:16px 20px;font-weight:600;cursor:pointer;list-style:none;
+    border-top:1px solid var(--linea);transition:background .15s;
+  }
+  .submenu-grupo + details.curso > summary{border-top:none}
+  details.curso > summary::-webkit-details-marker{display:none}
+  details.curso > summary:hover{background:var(--rosa-claro)}
+  .flecha-mini{width:18px;height:18px;color:var(--rosa);transition:transform .2s}
+  details.curso[open] .flecha-mini{transform:rotate(180deg)}
+  details.curso[open] > summary{background:var(--rosa-claro)}
+  .unidades{border-top:1px solid var(--linea);background:#fff}
+  .unidades a{
+    display:flex;align-items:center;gap:14px;
+    padding:12px 20px 12px 28px;text-decoration:none;color:var(--tinta);
+    border-top:1px solid var(--linea);transition:background .15s,color .15s;
+  }
+  .unidades a:first-child{border-top:none}
+  .unidades a b{
+    font-family:"Barlow Condensed",sans-serif;font-size:1.3rem;font-weight:600;line-height:1;
+    color:var(--azul-osc);min-width:30px;
+  }
+  .unidades .u-txt{display:flex;flex-direction:column;flex:1;min-width:0}
+  .unidades .u-txt strong{font-weight:600;line-height:1.25}
+  .unidades .u-txt small{font-size:.75rem;color:var(--gris)}
+  .unidades a i{font-style:normal;color:var(--rosa)}
+  .unidades a:hover{background:var(--azul);color:#fff}
+  .unidades a:hover b,.unidades a:hover small,.unidades a:hover i{color:#fff}
   /* Botón secundario (profes) */
   .boton.secundario{background:#fff;color:var(--azul-osc);border:2px solid var(--azul)}
   .boton.secundario:hover{background:var(--azul-claro)}
@@ -208,14 +240,45 @@
         </div>
         <svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
-      <div class="submenu">
+      <div class="submenu-cursos">
         <div class="submenu-grupo">Educación Básica</div>
-        <!-- ✏️ Reemplaza cada href="#" por el enlace de tu página de Notion -->
-        <a href="#" target="_blank" rel="noopener">7° Básico <span>→</span></a>
-        <a href="#" target="_blank" rel="noopener">8° Básico <span>→</span></a>
+        <details class="curso">
+          <summary>7° Básico <svg class="flecha-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <div class="unidades">
+            <a href="https://laprofemarti.notion.site/430edd5684f8814c82d5f9e55a9ebaac" target="_blank" rel="noopener"><b>U1</b><span class="u-txt"><strong>Propiedades de la materia</strong><small>7ºB-QU1</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f881baba79cb3b48e31508" target="_blank" rel="noopener"><b>U2</b><span class="u-txt"><strong>Leyes de los gases</strong><small>7ºB-QU2</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f881fbb6fbed5bf6c910f1" target="_blank" rel="noopener"><b>U3</b><span class="u-txt"><strong>Clasificación y cambios de la materia</strong><small>7ºB-QU3</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f8812f88c0f627dfe63cca" target="_blank" rel="noopener"><b>U4</b><span class="u-txt"><strong>Mezclas y técnicas de separación</strong><small>7ºB-QU4</small></span><i>→</i></a>
+          </div>
+        </details>
+        <details class="curso">
+          <summary>8° Básico <svg class="flecha-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <div class="unidades">
+            <a href="https://laprofemarti.notion.site/430edd5684f881958d32e10858e4997d" target="_blank" rel="noopener"><b>U1</b><span class="u-txt"><strong>Teoría atómica de los elementos</strong><small>8ºB-QU1</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f881c89c61dd0a4bdd2309" target="_blank" rel="noopener"><b>U2</b><span class="u-txt"><strong>Tabla periódica y modelos cuánticos del átomo</strong><small>8ºB-QU2</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f8816baae4c7728cf3b585" target="_blank" rel="noopener"><b>U3</b><span class="u-txt"><strong>Tabla periódica y enlace químico</strong><small>8ºB-QU3</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f881c9bc79f1e6d8fcc88b" target="_blank" rel="noopener"><b>U4</b><span class="u-txt"><strong>Composición de la tierra, el universo y los seres vivos</strong><small>8ºB-QU4</small></span><i>→</i></a>
+          </div>
+        </details>
         <div class="submenu-grupo">Educación Media</div>
-        <a href="#" target="_blank" rel="noopener">1° Medio <span>→</span></a>
-        <a href="#" target="_blank" rel="noopener">2° Medio <span>→</span></a>
+        <details class="curso">
+          <summary>1° Medio <svg class="flecha-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <div class="unidades">
+            <a href="https://laprofemarti.notion.site/430edd5684f8812580d7c49959e71b39" target="_blank" rel="noopener"><b>U1</b><span class="u-txt"><strong>Magnitudes estequiométricas</strong><small>1ºM-QU1</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f881c8ad89e90026f16b21" target="_blank" rel="noopener"><b>U2</b><span class="u-txt"><strong>Reacciones químicas cotidianas</strong><small>1ºM-QU2</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f88132ae9fe6f315840671" target="_blank" rel="noopener"><b>U3</b><span class="u-txt"><strong>Reacciones químicas industriales</strong><small>1ºM-QU3</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f881de9634f0b046e2859b" target="_blank" rel="noopener"><b>U4</b><span class="u-txt"><strong>Química inorgánica</strong><small>1ºM-QU4</small></span><i>→</i></a>
+          </div>
+        </details>
+        <details class="curso">
+          <summary>2° Medio <svg class="flecha-mini" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <div class="unidades">
+            <a href="https://laprofemarti.notion.site/430edd5684f881cb90e5ca0f03add193" target="_blank" rel="noopener"><b>U1</b><span class="u-txt"><strong>Mezclas y soluciones</strong><small>2ºM-QU1</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f881888854e0fe1c658841" target="_blank" rel="noopener"><b>U2</b><span class="u-txt"><strong>Unidades de concentración</strong><small>2ºM-QU2</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f8819c9f90fa6cb058abf5" target="_blank" rel="noopener"><b>U3</b><span class="u-txt"><strong>Química orgánica I</strong><small>2ºM-QU3</small></span><i>→</i></a>
+            <a href="https://laprofemarti.notion.site/430edd5684f8816085a4eb929feefc62" target="_blank" rel="noopener"><b>U4</b><span class="u-txt"><strong>Química orgánica II</strong><small>2ºM-QU4</small></span><i>→</i></a>
+          </div>
+        </details>
       </div>
     </details>
 
@@ -230,7 +293,6 @@
         <svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
       <div class="submenu una-col">
-        <!-- ✏️ Reemplaza href="#" por el enlace de Notion -->
         <a href="https://moppliger.github.io/laprofemarti/triang-habilidadescientificas.html" target="_blank" rel="noopener">Triangulación de habilidades científicas <span>→</span></a>
       </div>
     </details>
