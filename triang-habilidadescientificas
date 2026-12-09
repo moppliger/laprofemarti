@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa de vínculos de habilidades</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lámina docente clara, técnica, para planificar
+   IDEA: lámina científica: la secuencia de indagación como eje, Evaluar arriba y Comunicar abajo como capas que la recorren
+   PICTURE: red de nodos con curvas fuertes/débiles, interactiva
+   COLOUR and TYPE: blanco, tinta oscura; 5 colores de etapa; Literata títulos + Source Sans 3
+   LAYOUT: título, mapa ancho, panel de vínculos, tabla completa */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11141a);--ink:light-dark(#141821,#e8eaef);--mut:light-dark(#5b6270,#9aa2b1);--line:light-dark(#d9dde4,#2c323d);--card:light-dark(#f6f7f9,#191d25);
+--c1:light-dark(#2457c5,#6f9bff);--c2:light-dark(#18835a,#4cc995);--c3:light-dark(#d46a12,#ff9d4a);--c4:light-dark(#7a3db8,#b98cf0);--c5:light-dark(#c62828,#ff7a7a);--c41:light-dark(#4a1d8f,#9d7bff);--c42:light-dark(#8e44d6,#cf9cff);--c43:light-dark(#c06cc9,#f0b6f5);--c51:light-dark(#e0442f,#ff8a6e);--c52:light-dark(#8f1626,#ff5c74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px);max-width:1320px;margin:auto}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,4vw,46px)}h2{font-size:26px;margin-top:1.4em}
+.lead{max-width:70ch;color:var(--mut);margin:0}
+.key{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 6px;font-size:14px}
+.key span{display:inline-flex;align-items:center;gap:7px}.dot{width:13px;height:13px;border-radius:50%;display:inline-block}
+.ln{display:inline-block;width:30px;border-top:4px solid var(--mut)}.ln.d{border-top:2px dashed var(--mut)}
+.scroll{overflow-x:auto}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin-top:10px}
+svg#map{width:100%;min-width:880px;height:auto;display:block}
+svg text{fill:currentColor;font-family:"Source Sans 3",sans-serif}
+.node{cursor:pointer}.node circle{stroke:var(--bg);stroke-width:3}.node:focus{outline:none}.node:focus circle{stroke:var(--ink)}
+.lab{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}.code{font-weight:700;font-size:15px;fill:#fff!important}.lab{font-size:12.5px}
+.pb rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.3}.pb text{font-size:11px;font-weight:700}.pbM rect{stroke-dasharray:3 2}.pbA rect{fill:var(--ink)}.pbA text{fill:var(--bg)!important}
+.prs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;align-items:center;font-size:14px}.prs button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}.prs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.prs button:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+.link{fill:none;transition:opacity .2s}.dim .link{opacity:.07}.dim .node{opacity:.25}.dim .on{opacity:1!important}
+.panel{background:var(--card);border-radius:10px;padding:18px;position:sticky;top:12px}
+.panel h3{margin:0 0 4px;font-size:18px}.panel p{margin:0 0 10px;color:var(--mut);font-size:14px}
+.panel ul{list-style:none;margin:0;padding:0}.panel li{padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.tag{font-weight:700;margin-right:6px}.f{font-size:12px;color:var(--mut);white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;background:var(--card)}td:first-child,td:nth-child(2){white-space:nowrap;font-weight:600}
+.src{max-width:85ch;padding-left:1.2em;font-size:15px}.src li{margin-bottom:8px}
+.note{font-size:14px;color:var(--mut);max-width:80ch}
+@media(max-width:900px){.mapwrap{grid-template-columns:minmax(0,1fr)}.panel{position:static}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.link{transition:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<main class="band">
+<h1>Evaluar y Comunicar recorren toda la investigación</h1>
+<p class="lead">Las etapas 1, 2 y 3 forman la secuencia de indagación. Evaluar (4) y Comunicar (5) son transversales: cada uno de sus criterios vuelve sobre pasos concretos de la secuencia, unos con más fuerza que otros. Toca o pasa el mouse sobre un nodo para ver sus vínculos.</p>
+<div class="key">
+<span><i class="dot" style="background:var(--c1)"></i>1. Observar y plantear preguntas</span>
+<span><i class="dot" style="background:var(--c2)"></i>2. Planificar y conducir</span>
+<span><i class="dot" style="background:var(--c3)"></i>3. Procesar y analizar</span>
+<span><i class="dot" style="background:var(--c41)"></i><i class="dot" style="background:var(--c42)"></i><i class="dot" style="background:var(--c43)"></i>4. Evaluar (4.1, 4.2, 4.3)</span>
+<span><i class="dot" style="background:var(--c51)"></i><i class="dot" style="background:var(--c52)"></i>5. Comunicar (5.1, 5.2)</span>
+<span><i class="ln"></i>Vínculo fuerte</span><span><i class="ln d"></i>Vínculo débil</span>
+</div>
+<div class="prs" role="group" aria-label="Filtrar por práctica científica"><span>Prácticas científicas foco (Bargiela, Puig y Blanco Anaya, 2018). Cada nodo lleva su marca: I en recuadro blanco, M en recuadro punteado, A en recuadro relleno. Filtra:</span><button data-p="I" aria-pressed="false">I · Indagación</button><button data-p="M" aria-pressed="false">M · Modelización</button><button data-p="A" aria-pressed="false">A · Argumentación</button></div>
+<div class="mapwrap">
+<div class="scroll"><svg id="map" viewBox="0 0 1060 640" role="img" aria-label="Red que vincula los criterios de Evaluar y Comunicar con los criterios de las etapas 1, 2 y 3"></svg></div>
+<aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<h2>Tabla de vínculos</h2>
+<p class="note">Vínculo fuerte: el criterio de evaluación o comunicación se ejerce directamente sobre ese paso. Vínculo débil: se apoya en él, pero no es su foco principal. La clasificación es una propuesta pedagógica; ni las Bases Curriculares ni el temario DEMRE la establecen.</p>
+<div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Criterio transversal</th><th>Se vincula con</th><th>Fuerza</th><th>Prácticas</th><th>Pregunta que guía el vínculo</th></tr></thead><tbody></tbody></table></div>
+<h2>Triangulación PAES – Bases Curriculares (resumen)</h2>
+<p class="note">Código: número del criterio PAES · letra del OA de habilidad de las BC · práctica científica (I Indagación, M Modelización, A Argumentación). Ejemplo en las fichas de unidad: (Habilidad foco: 3.4 · BC i · Modelización). «Aula» indica criterios sin pregunta PAES, propios del trabajo en clase.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Código</th><th>Criterio</th><th>Práctica</th><th>BC 7º–8º</th><th>BC 1º–2º M</th></tr></thead><tbody><tr><td style="color:var(--c1)">1.1</td><td>Observar y describir (aula)</td><td>I</td><td>a</td><td>a (detallado)</td></tr><tr><td style="color:var(--c1)">1.2</td><td>Identificar preguntas de investigación</td><td>I</td><td>b</td><td>b (desde conocimiento científico)</td></tr><tr><td style="color:var(--c1)">1.3</td><td>Identificar hipótesis</td><td>I (M en 1º–2º M)</td><td>c (sin respaldo directo)</td><td>c (hipótesis comprobable)</td></tr><tr><td style="color:var(--c2)">2.1</td><td>Determinar el objetivo de investigación</td><td>I</td><td>d, e</td><td>d, e</td></tr><tr><td style="color:var(--c2)">2.2</td><td>Distinguir las variables</td><td>I</td><td>d (una variable)</td><td>d (varias variables)</td></tr><tr><td style="color:var(--c2)">2.3</td><td>Diseñar procedimientos, instrumentos o materiales</td><td>I</td><td>d</td><td>d (datos confiables)</td></tr><tr><td style="color:var(--c2)">2.4</td><td>Medir y registrar evidencias (aula)</td><td>I</td><td>f</td><td>f (con rigor)</td></tr><tr><td style="color:var(--c2)">2.5</td><td>Trabajo colaborativo y seguridad (aula)</td><td>I</td><td>g</td><td>g</td></tr><tr><td style="color:var(--c2)">2.6</td><td>Identificar componentes de una investigación</td><td>A</td><td>e (ideas centrales), m</td><td>e (marco teórico), m</td></tr><tr><td style="color:var(--c3)">3.1</td><td>Relaciones, patrones o tendencias</td><td>I</td><td>j</td><td>j</td></tr><tr><td style="color:var(--c3)">3.2</td><td>Conclusiones o inferencias a partir de resultados</td><td>A</td><td>j</td><td>j</td></tr><tr><td style="color:var(--c3)">3.3</td><td>Crear y ajustar modelos, seleccionando evidencias que los sustenten (PAES evalúa solo la selección de evidencias)</td><td>A y M</td><td>i (modelos simples, colaborativo), l</td><td>i (mecanismos y relaciones de un sistema), l</td></tr><tr><td style="color:var(--c3)">3.4</td><td>Predicciones o explicaciones desde marcos teóricos</td><td>M</td><td>i, l</td><td>i</td></tr><tr><td style="color:var(--c4)">4.1</td><td>Validez, confiabilidad, replicabilidad</td><td>A</td><td>k</td><td>k</td></tr><tr><td style="color:var(--c4)">4.2</td><td>Coherencia entre componentes</td><td>A</td><td>k</td><td>k</td></tr><tr><td style="color:var(--c4)">4.3</td><td>Aporte a tecnologías u otros avances</td><td>A</td><td>k</td><td>k</td></tr><tr><td style="color:var(--c5)">5.1</td><td>Recurso para comunicar / organizar y presentar datos</td><td>I o M</td><td>h, i, l</td><td>h, i, l</td></tr><tr><td style="color:var(--c5)">5.2</td><td>Comunicar, explicar y argumentar (transversal)</td><td>A</td><td>m</td><td>m</td></tr></tbody></table></div>
+<h2>Fuentes</h2>
+<ul class="src">
+<li>MINEDUC (2015). <i>Bases Curriculares 7º básico a 2º medio</i>, Ciencias Naturales, OA de habilidades a–m: 7º p. 144–145, 8º p. 150–151, 1º medio p. 156–157, 2º medio p. 162–163.</li>
+<li>DEMRE (2026). <i>Temario regular PAES Ciencias, Admisión 2027</i>, tabla «Habilidades científicas evaluadas», p. 4–5.</li>
+<li>Bargiela, I. M., Puig, B. y Blanco Anaya, P. (2018). Las prácticas científicas en el currículum y formación del profesorado de infantil. <i>Enseñanza de las Ciencias, 36</i>(1), tabla 1, p. 11.</li>
+<p class="note">Base: «Código de habilidades científicas · Por Martina Oppliger», versión actualizada al 08-12-2026.</p>
+</main>
+<script>
+{
+const N=[
+["1.1",1,"Observar y describir"],["1.2",1,"Identificar preguntas"],["1.3",1,"Identificar hipótesis"],
+["2.1",2,"Objetivo de investigación"],["2.2",2,"Distinguir variables"],["2.3",2,"Diseñar procedimientos"],["2.4",2,"Medir y registrar"],["2.5",2,"Trabajo colaborativo"],["2.6",2,"Identificar componentes"],
+["3.1",3,"Relaciones y patrones"],["3.2",3,"Conclusiones e inferencias"],["3.3",3,"Crear y ajustar modelos"],["3.4",3,"Predicciones y explicaciones"],
+["4.1",4,"Validez, confiabilidad, replicabilidad"],["4.2",4,"Coherencia entre componentes"],["4.3",4,"Aporte a tecnologías"],
+["5.1",5,"Recurso para comunicar datos"],["5.2",5,"Comunicar y argumentar"]];
+const L=[
+["4.1","2.2",1,"¿Se controlaron las variables que no se estudian?"],
+["4.1","2.3",1,"¿El procedimiento está descrito para poder repetirlo?"],
+["4.1","2.4",1,"¿Las mediciones son precisas y hay repeticiones suficientes?"],
+["4.1","3.1",0,"¿La tendencia se mantiene si se repite la medición?"],
+["4.1","3.2",0,"¿La conclusión descansa en datos confiables?"],
+["4.2","1.2",1,"¿El diseño responde la pregunta planteada?"],
+["4.2","1.3",1,"¿La hipótesis se puede poner a prueba con este diseño?"],
+["4.2","2.1",1,"¿El objetivo está alineado con la pregunta?"],
+["4.2","2.6",1,"¿Cada componente cumple su función en la investigación?"],
+["4.2","3.2",1,"¿La conclusión se sigue de los datos y responde la pregunta?"],
+["4.2","3.4",0,"¿La predicción del modelo coincide con el resultado?"],
+["4.3","1.2",0,"¿Qué problema buscaba resolver la investigación?"],
+["4.3","3.2",1,"¿Qué aplicación se desprende de la conclusión?"],
+["4.3","3.3",0,"¿Qué ley o modelo sostiene esa aplicación?"],
+["5.1","1.1",0,"¿Cómo se registra lo observado (dibujo, tabla cualitativa)?"],
+["5.1","2.4",1,"¿Cómo se pasa del registro a una tabla ordenada?"],
+["5.1","3.1",1,"¿Qué gráfico hace visible la tendencia?"],
+["5.1","3.4",0,"¿Qué modelo o esquema representa la explicación?"],
+["5.2","1.3",0,"¿Cómo se fundamenta la hipótesis ante otros?"],
+["5.2","2.5",0,"¿El equipo se comunica en forma efectiva (letra g)?"],
+["5.2","3.2",1,"¿Cómo se comunica la conclusión apoyada en datos?"],
+["5.2","3.3",1,"¿Qué evidencias se usan para argumentar?"],
+["5.2","3.4",0,"¿Cómo se explica el fenómeno con el modelo?"],
+["5.2","4.2",0,"¿Cómo se discuten las debilidades del diseño (letra m)?"]];
+const PR={"1.1":"I","1.2":"I","1.3":"I M","2.1":"I","2.2":"I","2.3":"I","2.4":"I","2.5":"I","2.6":"A","3.1":"I","3.2":"A","3.3":"A M","3.4":"M","4.1":"A","4.2":"A","4.3":"A","5.1":"I M","5.2":"A"};
+const PN={I:"Indagación",M:"Modelización",A:"Argumentación"},PNOTE={"1.3":"Modelización en 1º–2º M","5.1":"Indagación si es tabla o gráfico; Modelización si es modelo o esquema"};
+const C=k=>`var(--c${k})`,K=id=>+id[0]>3?`var(--c${id.replace('.','')})`:C(id[0]),P={},s=document.getElementById('map'),pan=document.getElementById('panel'),tb=document.querySelector('#tbl tbody');
+const main=N.filter(n=>n[1]<4);
+main.forEach((n,i)=>P[n[0]]=[55+i*79+(n[1]-1)*14,320]);
+const place=(g,y)=>N.filter(n=>n[1]==g).forEach(n=>{const t=L.filter(l=>l[0]==n[0]&&P[l[1]]&&P[l[1]][1]==320).map(l=>P[l[1]][0]);P[n[0]]=[t.reduce((a,b)=>a+b,0)/t.length,y]});
+place(4,90);place(5,560);
+P["4.1"][0]=300;P["4.2"][0]=560;P["4.3"][0]=830;P["5.1"][0]=360;P["5.2"][0]=720;
+const wrap=t=>{const w=t.split(' '),o=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>13&&c){o.push(c);c=x}else c=(c+' '+x).trim()});o.push(c);return o};
+let h='';
+h+=`<text x="20" y="200" class="lab" style="fill:${C(4)};font-weight:700;font-size:14px">Evaluar ↓</text><text x="20" y="460" class="lab" style="fill:${C(5)};font-weight:700;font-size:14px">Comunicar ↑</text>`;
+h+=`<line x1="40" y1="320" x2="1030" y2="320" stroke="var(--line)" stroke-width="2"/>`;
+L.forEach((l,i)=>{const[a,b]=[P[l[0]],P[l[1]]];const g=+l[0][0];let d;
+ if(b[1]==320){const cy=(a[1]+b[1])/2;d=`M${a[0]},${a[1]} C${a[0]},${cy} ${b[0]},${cy} ${b[0]},${b[1]}`}
+ else d=`M${a[0]},${a[1]} C${a[0]-180},${a[1]-120} ${b[0]+180},${b[1]+260} ${b[0]},${b[1]}`;
+ h+=`<path class="link" data-a="${l[0]}" data-b="${l[1]}" d="${d}" stroke="${K(l[0])}" stroke-width="${l[2]?4:2}" ${l[2]?'':'stroke-dasharray="5 5"'}/>`});
+N.forEach(n=>{const[x,y]=P[n[0]],big=n[1]>3,r=big?27:22,lines=wrap(n[2]);const ty=n[1]==4?y-r-8-(lines.length-1)*14:y+r+16;
+ h+=`<g class="node" tabindex="0" data-id="${n[0]}"><circle cx="${x}" cy="${y}" r="${r}" fill="${K(n[0])}"/><text class="code" x="${x}" y="${y+5}" text-anchor="middle">${n[0]}</text>`+lines.map((t,j)=>`<text class="lab" x="${x}" y="${ty+j*14}" text-anchor="middle">${t}</text>`).join('')+PR[n[0]].split(' ').map((p,j)=>`<g class="pb pb${p}"><rect x="${x+r-6+j*17}" y="${y-r-6}" width="16" height="16" rx="4"/><text x="${x+r+2+j*17}" y="${y-r+6}" text-anchor="middle">${p}</text></g>`).join('')+`</g>`});
+s.innerHTML=h;
+const name=id=>N.find(n=>n[0]==id);
+const show=id=>{fp=null;document.querySelectorAll('.prs button').forEach(b=>b.setAttribute('aria-pressed','false'));const n=name(id),ls=L.filter(l=>l[0]==id||l[1]==id);
+ s.classList.add('dim');s.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));
+ s.querySelector(`.node[data-id="${id}"]`).classList.add('on');
+ ls.forEach(l=>{s.querySelectorAll(`.link[data-a="${l[0]}"][data-b="${l[1]}"]`).forEach(e=>e.classList.add('on'));[l[0],l[1]].forEach(k=>s.querySelector(`.node[data-id="${k}"]`).classList.add('on'))});
+ pan.innerHTML=`<h3 style="color:${K(n[0])}">${n[0]} ${n[2]}</h3><p><b>Práctica:</b> ${PR[id].split(' ').map(k=>PN[k]).join(' y ')}${PNOTE[id]?' ('+PNOTE[id]+')':''}</p><p>${ls.length?ls.length+' vínculos':'Sin vínculos directos con Evaluar o Comunicar'}</p><ul>`+ls.sort((a,b)=>b[2]-a[2]).map(l=>{const o=name(l[0]==id?l[1]:l[0]);return`<li><span class="tag" style="color:${K(o[0])}">${o[0]}</span>${o[2]} <span class="f">· ${l[2]?'fuerte':'débil'}</span><br>${l[3]}</li>`}).join('')+`</ul>`};
+const reset=()=>{s.classList.remove('dim');pan.innerHTML=`<h3>Selecciona un nodo</h3><p>Verás con qué criterios se vincula y la pregunta que guía cada vínculo. Los criterios 1.x, 2.x y 3.x muestran desde qué evaluación o comunicación se trabajan.</p>`};
+s.querySelectorAll('.node').forEach(g=>{const id=g.dataset.id;g.addEventListener('mouseenter',()=>show(id));g.addEventListener('focus',()=>show(id));g.addEventListener('click',()=>show(id))});
+let fp=null;
+const filt=p=>{fp=fp===p?null:p;document.querySelectorAll('.prs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===fp));
+ s.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));
+ if(!fp){reset();return}
+ s.classList.add('dim');const ids=N.filter(n=>PR[n[0]].split(' ').includes(fp)).map(n=>n[0]);
+ ids.forEach(k=>s.querySelector(`.node[data-id="${k}"]`).classList.add('on'));
+ L.filter(l=>ids.includes(l[0])&&ids.includes(l[1])).forEach(l=>s.querySelectorAll(`.link[data-a="${l[0]}"][data-b="${l[1]}"]`).forEach(e=>e.classList.add('on')));
+ pan.innerHTML=`<h3>${PN[fp]}</h3><p>${ids.length} criterios trabajan esta práctica. Se destacan los vínculos entre ellos.</p><ul>`+ids.map(k=>{const o=name(k);return`<li><span class="tag" style="color:${C(o[1])}">${o[0]}</span>${o[2]}${PNOTE[k]?` <span class="f">· ${PNOTE[k]}</span>`:''}</li>`}).join('')+`</ul>`};
+document.querySelectorAll('.prs button').forEach(b=>b.addEventListener('click',()=>filt(b.dataset.p)));
+s.addEventListener('mouseleave',()=>{if(fp){const p=fp;fp=null;filt(p)}else reset()});reset();
+tb.innerHTML=L.map(l=>{const a=name(l[0]),b=name(l[1]);return`<tr><td style="color:${K(a[0])}">${a[0]} ${a[2]}</td><td style="color:${C(b[1])}">${b[0]} ${b[2]}</td><td>${l[2]?'Fuerte':'Débil'}</td><td>${PR[a[0]].replace(' ','+')} → ${PR[b[0]].replace(' ','+')}</td><td>${l[3]}</td></tr>`}).join('');
+}
+</script></body></html>
